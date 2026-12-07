@@ -63,6 +63,9 @@ struct Theme {
     var pressedFunction: UIColor { key }
     var text: UIColor { dark ? .white : .black }
     var shadow: UIColor { dark ? UIColor(white: 0, alpha: 0.6) : UIColor(white: 0, alpha: 0.35) }
+    /// Key caps while the space bar is a trackpad: barely there over the keyboard backdrop
+    /// (measured on Apple's keyboard, iOS 27: keys and backdrop end up the same faint grey).
+    var blank: UIColor { dark ? UIColor(white: 1, alpha: 0.07) : UIColor(white: 1, alpha: 0.28) }
     var muted: UIColor { dark ? UIColor(white: 0.62, alpha: 1) : UIColor(white: 0.45, alpha: 1) }
 }
 
@@ -74,6 +77,8 @@ final class KeyCap: UIView {
     var pressed = false { didSet { restyle() } }
     var lit = false { didSet { restyle() } } // shift on, etc.
     var fill: UIColor? { didSet { restyle() } } // e.g. blue for "send" / "search"
+    /// Space-bar trackpad: every key turns into the same faint blank, no label (as Apple's).
+    var blank = false { didSet { restyle(); label.alpha = blank ? 0 : 1; image.alpha = blank ? 0 : 1 } }
     var hitFrame: CGRect = .zero
 
     init(key: Key, theme: Theme) {
@@ -108,6 +113,7 @@ final class KeyCap: UIView {
 
     private func restyle() {
         let fn = key.function
+        if blank { backgroundColor = theme.blank; return }
         backgroundColor = pressed ? (fn ? theme.pressedFunction : theme.pressed)
             : (fill ?? (lit ? theme.key : (fn ? theme.functionKey : theme.key)))
         label.textColor = fill == nil ? theme.text : .white
@@ -137,6 +143,12 @@ final class KeyboardView: UIView {
     var onGlobe: ((UIView, UIEvent?) -> Void)?
     /// Every key press (for haptics).
     var onTouch: (() -> Void)?
+    /// Space-bar trackpad. `onTrackStart` when a held space bar turns into a trackpad,
+    /// `onTrackMove` with whole steps (characters across, lines down) as the finger moves,
+    /// `onTrackEnd` when it lifts. No space is typed after a trackpad drag.
+    var onTrackStart: (() -> Void)?
+    var onTrackMove: ((_ dx: Int, _ dy: Int) -> Void)?
+    var onTrackEnd: (() -> Void)?
     /// How far above its top edge the keys still take touches (into the guess bar). Fast taps
     /// on the top row often land a little high, and the bar would swallow them.
     var reachUp: CGFloat = 0
@@ -162,6 +174,17 @@ final class KeyboardView: UIView {
     private var repeatTimer: Timer?
     private let popup = UIView()
     private let popupLabel = UILabel()
+    // Space-bar trackpad state.
+    private var trackTimer: Timer?
+    private var trackTouch: UITouch?
+    private var tracking = false
+    private var trackLast: CGPoint = .zero
+    private var trackRemainder: CGPoint = .zero
+    /// Held this long, the space bar becomes a trackpad (Apple's: about 0.35 s, measured).
+    static let trackDelay: TimeInterval = 0.35
+    /// Finger travel per character across and per line down. Apple's cursor follows the finger
+    /// about one to one; at 17 pt text a character is about 9 pt wide and a line about 22 pt.
+    static let trackStep = CGSize(width: 9, height: 22)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -215,6 +238,7 @@ final class KeyboardView: UIView {
     }
 
     func rebuild() {
+        endTrack(notify: true)
         caps.forEach { $0.removeFromSuperview() }
         active.removeAll()
         rows = (page == .letters ? letterRows() : numberRows()) + [bottomRow()]
@@ -335,6 +359,7 @@ final class KeyboardView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches {
+            if tracking { continue } // other fingers do nothing while the space bar is a trackpad
             guard let c = cap(at: t.location(in: self)) else { KeyLog.note("down nokey"); continue }
             KeyLog.note("down \(c.key.label) y=\(Int(t.location(in: self).y)) active=\(active.count) inSet=\(touches.count) late=\(Int((ProcessInfo.processInfo.systemUptime - t.timestamp) * 1000))ms")
             // A second finger lands before the first lifts: type the first key now.
@@ -358,15 +383,69 @@ final class KeyboardView: UIView {
                 onGlobe?(self, event)
             case .char:
                 showPopup(c)
+            case .space:
+                trackTimer?.invalidate()
+                trackTouch = t
+                trackTimer = Timer.scheduledTimer(withTimeInterval: Self.trackDelay, repeats: false) { [weak self] _ in
+                    self?.startTrack()
+                }
             default: break
             }
         }
     }
 
+    // MARK: space-bar trackpad
+
+    private func startTrack() {
+        trackTimer = nil
+        guard let t = trackTouch, let c = active[t], c.key.kind == .space else { return }
+        KeyLog.note("trackpad on")
+        // Any other key still held is dropped, as on Apple's keyboard.
+        for (other, oc) in active where other !== t { finish(other, oc, fire: false) }
+        tracking = true
+        trackLast = t.location(in: self)
+        trackRemainder = .zero
+        popup.isHidden = true
+        c.pressed = false
+        onTrackStart?()
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.caps.forEach { $0.blank = true }
+        }
+    }
+
+    private func moveTrack(to p: CGPoint) {
+        let step = Self.trackStep
+        var d = CGPoint(x: p.x - trackLast.x + trackRemainder.x, y: p.y - trackLast.y + trackRemainder.y)
+        trackLast = p
+        // A quick flick covers more text (Apple's cursor speeds up the same way).
+        let speed = abs(d.x)
+        let accel: CGFloat = speed > 14 ? 2 : 1
+        let dx = Int((d.x * accel / step.width).rounded(.towardZero))
+        let dy = Int((d.y / step.height).rounded(.towardZero))
+        d.x -= CGFloat(dx) * step.width / accel
+        d.y -= CGFloat(dy) * step.height
+        trackRemainder = d
+        if dx != 0 || dy != 0 { onTrackMove?(dx, dy) }
+    }
+
+    private func endTrack(notify: Bool) {
+        trackTimer?.invalidate(); trackTimer = nil
+        trackTouch = nil
+        guard tracking else { return }
+        tracking = false
+        KeyLog.note("trackpad off")
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.caps.forEach { $0.blank = false }
+        }
+        if notify { onTrackEnd?() }
+    }
+
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches {
+            if tracking, t === trackTouch { moveTrack(to: t.location(in: self)); continue }
             guard let c = active[t] else { continue }
             if c.key.kind == .globe { onGlobe?(self, event); continue }
+            if c.key.kind == .space { continue } // the space bar stays the space bar (or turns into the trackpad)
             if c.key.kind == .delete { continue }
             // Slide to another key before lifting: that key counts. Only for a deliberate press:
             // in fast typing the finger often drifts onto a neighbour as it lifts (i -> j).
@@ -383,6 +462,7 @@ final class KeyboardView: UIView {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches {
+            if tracking, t === trackTouch { active[t] = nil; began[t] = nil; endTrack(notify: true); continue }
             guard let c = active[t] else { KeyLog.note("up (already typed)"); continue }
             KeyLog.note("up \(c.key.label) held=\(Int((t.timestamp - (began[t]?.time ?? t.timestamp)) * 1000))ms")
             if c.key.kind == .globe { onGlobe?(self, event) }
@@ -392,6 +472,7 @@ final class KeyboardView: UIView {
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches {
+            if tracking, t === trackTouch { active[t] = nil; began[t] = nil; endTrack(notify: true); continue }
             guard let c = active[t] else { continue }
             // iOS sometimes takes a touch away mid-tap when typing fast (it is checking for a
             // system swipe). A short touch that hasn't moved was a tap: it still types.
@@ -407,6 +488,7 @@ final class KeyboardView: UIView {
     }
 
     private func finish(_ t: UITouch, _ c: KeyCap, fire: Bool) {
+        if t === trackTouch, !tracking { trackTimer?.invalidate(); trackTimer = nil; trackTouch = nil }
         active[t] = nil
         began[t] = nil
         c.pressed = false

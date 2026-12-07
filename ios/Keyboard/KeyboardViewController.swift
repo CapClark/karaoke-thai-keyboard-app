@@ -50,6 +50,9 @@ final class KeyboardViewController: UIInputViewController {
         keys.onDeleteRepeat = { [weak self] in self?.deleteBackward() }
         keys.onGlobe = { [weak self] v, e in self?.handleInputModeList(from: v, with: e ?? UIEvent()) }
         keys.onTouch = { [weak self] in self?.tap() }
+        keys.onTrackStart = { [weak self] in self?.trackStart() }
+        keys.onTrackMove = { [weak self] dx, dy in self?.moveCursor(across: dx, down: dy) }
+        keys.onTrackEnd = { [weak self] in self?.autoShift() }
         bar.onTouch = { [weak self] in self?.tap() }
         // Auto Layout all the way down. iOS 26 sizes the keyboard from what its contents
         // need; frame-positioned subviews made that "whatever height it has now", so the
@@ -397,6 +400,59 @@ final class TouchWatcher: UIGestureRecognizer {
         autoShift()
     }
 
+    // MARK: space-bar trackpad
+
+    /// The held space bar became a trackpad: letters still waiting in the bar are typed first
+    /// (as Space would, without the space), so the cursor moves through real text.
+    private func trackStart() {
+        tap()
+        if !buffer.isEmpty {
+            if thai && gate.mayConvert && !currentCandidates().isEmpty { commitAll() } else { commitRaw() }
+        }
+        prevWord = nil
+        snapshotText()
+    }
+
+    /// The text around the cursor, read once when the trackpad starts. The proxy's context
+    /// lags a moment behind each cursor move, so moves are worked out on this copy instead
+    /// (the text itself can't change while the finger is on the trackpad).
+    private var trackText: [Character] = []
+    private var trackAt = 0
+
+    private func snapshotText() {
+        let before = Array(textDocumentProxy.documentContextBeforeInput ?? "")
+        trackText = before + Array(textDocumentProxy.documentContextAfterInput ?? "")
+        trackAt = before.count
+    }
+
+    /// Moves the cursor whole characters (a Thai syllable with its marks, an emoji: one step)
+    /// and whole lines. Lines are the text's own line breaks: a keyboard can't see where a
+    /// long line wraps on screen.
+    private func moveCursor(across dx: Int, down dy: Int) {
+        var to = trackAt
+        // Past the edge of the copy (the proxy only hands over part of a long text): read again.
+        if to + dx < 0 || to + dx > trackText.count { snapshotText(); to = trackAt }
+        to = min(max(to + dx, 0), trackText.count)
+        for _ in 0..<abs(dy) {
+            let lineStart = (trackText[..<to].lastIndex(of: "\n") ?? -1) + 1
+            let column = to - lineStart
+            if dy < 0 {
+                guard lineStart > 0 else { break }
+                let aboveStart = (trackText[..<(lineStart - 1)].lastIndex(of: "\n") ?? -1) + 1
+                to = min(aboveStart + column, lineStart - 1)
+            } else {
+                guard let nl = trackText[to...].firstIndex(of: "\n") else { break }
+                let belowEnd = trackText[(nl + 1)...].firstIndex(of: "\n") ?? trackText.count
+                to = min(nl + 1 + column, belowEnd)
+            }
+        }
+        guard to != trackAt else { return }
+        let lo = min(to, trackAt), hi = max(to, trackAt)
+        let units = String(trackText[lo..<hi]).utf16.count
+        textDocumentProxy.adjustTextPosition(byCharacterOffset: to > trackAt ? units : -units)
+        trackAt = to
+    }
+
     private func returnKey() {
         if !buffer.isEmpty {
             let list = currentCandidates()
@@ -430,17 +486,12 @@ final class TouchWatcher: UIGestureRecognizer {
         keys.capsLock = capsLock
     }
 
-    /// English mode: capital letter at the start of a sentence, where the app wants that.
+    /// English mode never capitalizes on its own (the owner's choice: lowercase, like texting).
+    /// Shift stays off after a space, a full stop or a new line; Shift and caps lock still work.
     private func autoShift() {
         guard !thai, !capsLock else { return }
-        let want: Bool = {
-            guard textDocumentProxy.autocapitalizationType == .sentences || textDocumentProxy.autocapitalizationType == nil else { return false }
-            let before = textDocumentProxy.documentContextBeforeInput ?? ""
-            let t = before.trimmingCharacters(in: .whitespaces)
-            return t.isEmpty || t.hasSuffix(".") || t.hasSuffix("!") || t.hasSuffix("?") || before.hasSuffix("\n")
-        }()
-        shiftOn = want
-        keys.shiftOn = want
+        shiftOn = false
+        keys.shiftOn = false
     }
 
     // MARK: guesses
