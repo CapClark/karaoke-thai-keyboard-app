@@ -168,3 +168,17 @@ renamed 1.1.3, so 1.1.3 carries the 1.1.2 changes too. Automatic release.
 
 The three new English listings copy the U.S. name, subtitle, description, promotional text
 and screenshots. Re-run the search scans 14 days after 1.1.3 goes live.
+
+## 1.1.5 (build 17), submitted 2026-12-07
+
+Automatic release, all users at once. Also on TestFlight (internal group Team).
+
+**What's New, English (U.S.) and (Canada):**
+• Hold the space bar and slide to move the cursor through your text
+• English mode no longer capitalizes the first word on its own
+
+**What's New, English (U.K.) and (Australia):** same, with "capitalises".
+
+**What's New, Thai:**
+• กดค้างที่ปุ่มเว้นวรรค แล้วลากนิ้วเพื่อเลื่อนเคอร์เซอร์ไปในข้อความ
+• โหมดภาษาอังกฤษไม่เปลี่ยนคำแรกเป็นตัวพิมพ์ใหญ่ให้เองแล้ว
