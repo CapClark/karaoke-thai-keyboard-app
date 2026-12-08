@@ -182,3 +182,13 @@ Automatic release, all users at once. Also on TestFlight (internal group Team).
 **What's New, Thai:**
 • กดค้างที่ปุ่มเว้นวรรค แล้วลากนิ้วเพื่อเลื่อนเคอร์เซอร์ไปในข้อความ
 • โหมดภาษาอังกฤษไม่เปลี่ยนคำแรกเป็นตัวพิมพ์ใหญ่ให้เองแล้ว
+
+## 1.1.6 (build 18), uploaded 2026-12-07, not yet submitted
+
+Waits for 1.1.5 to go live. Change: the keyboard remembers Thai or English.
+
+**What's New, all four English listings:**
+• The keyboard remembers whether you last typed in Thai or English
+
+**What's New, Thai:**
+• แป้นพิมพ์จำได้ว่าคุณพิมพ์ภาษาไทยหรือภาษาอังกฤษไว้ล่าสุด
