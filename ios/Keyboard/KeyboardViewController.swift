@@ -16,7 +16,7 @@ final class KeyboardViewController: UIInputViewController {
     private var request = 0
     private var prevWord: String? // the Thai just typed: word pairs pick the likely meaning
     private var prevBase: String? // its standard spelling, when it was typed in chat style (the engine knows only that)
-    private var thai = true
+    private var thai = KeyboardViewController.savedThai
     private var shiftOn = false, capsLock = false
     private var lastShiftTap = Date.distantPast
     private static let maxLetters = 48
@@ -31,6 +31,7 @@ final class KeyboardViewController: UIInputViewController {
         view.addSubview(bar)
         view.addSubview(keys) // after the bar so top-row letter popups draw over it
         keys.clipsToBounds = false
+        keys.thai = thai // the remembered language from the first frame, no flash of the other one
         bar.onPick = { [weak self] i in self?.pick(i) }
         bar.onKeepLetters = { [weak self] in self?.commitRaw() }
         bar.onPalette = { [weak self] in
@@ -294,12 +295,22 @@ final class TouchWatcher: UIGestureRecognizer {
     /// The kind of text field the keyboard last set its language for.
     private var fieldType: UIKeyboardType?
 
-    /// Email and web addresses start in English. Search boxes (Chrome's and Safari's
-    /// address bar included) start in Thai: people search in Thai.
+    /// The language the user last picked with the EN / ไทย key, remembered across fields, apps
+    /// and restarts (the keyboard's own defaults: works without Full Access). Thai until they
+    /// first switch.
+    private static let modeKey = "mode.thai"
+    static var savedThai: Bool {
+        get { UserDefaults.standard.object(forKey: modeKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: modeKey) }
+    }
+
+    /// Email and web addresses (and other ASCII-only fields) always start in English: Thai
+    /// can't go there. Every other field, search boxes included, starts in the language the
+    /// user last picked. Starting in English for an address doesn't change that choice.
     private static func startsInThai(_ type: UIKeyboardType?) -> Bool {
         switch type {
         case .emailAddress, .URL, .asciiCapable, .numbersAndPunctuation: return false
-        default: return true
+        default: return savedThai
         }
     }
 
@@ -353,6 +364,7 @@ final class TouchWatcher: UIGestureRecognizer {
         case .toggleMode:
             if !buffer.isEmpty { commitRaw() }
             thai.toggle()
+            Self.savedThai = thai
             keys.thai = thai
             keys.page = .letters
             shiftOn = false; capsLock = false
