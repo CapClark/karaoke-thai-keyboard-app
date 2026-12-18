@@ -154,6 +154,10 @@ final class KeyboardViewController: UIInputViewController {
         applyHeight(wantedHeight())
         startFresh()
         readyHaptic()
+        // The free week's last two days: say so once a day, on the first open.
+        if Gate.enabled, gate.trialEnds != nil, let n = gate.nudge, gate.takeDailyNudge() {
+            bar.showNotice(n)
+        }
     }
 
     #if DEBUG
@@ -316,6 +320,7 @@ final class TouchWatcher: UIGestureRecognizer {
 
     private func startFresh() {
         KeyLog.note("startFresh (buffer was \(buffer))")
+        gate.endSentence() // a new field or a reopened keyboard: any unfinished sentence is over
         buffer = ""; cands = []; candsFor = nil; prevWord = nil
         fieldType = textDocumentProxy.keyboardType
         thai = Self.startsInThai(fieldType)
@@ -407,6 +412,7 @@ final class TouchWatcher: UIGestureRecognizer {
             return
         }
         textDocumentProxy.insertText(" ")
+        gate.endSentence() // a space ends the sentence in Thai: any grace words are over
         prevWord = nil // a space ends the sentence in Thai: no word-pair context across it
         if keys.page != .letters { keys.page = .letters }
         autoShift()
@@ -472,6 +478,7 @@ final class TouchWatcher: UIGestureRecognizer {
             return
         }
         textDocumentProxy.insertText("\n")
+        gate.endSentence()
         prevWord = nil
         autoShift()
     }
@@ -617,7 +624,8 @@ final class TouchWatcher: UIGestureRecognizer {
             showLimit()
             return
         }
-        gate.didConvert(letters: min(c.consume, buffer.count))
+        let ranOut = gate.didConvert(letters: min(c.consume, buffer.count))
+        if ranOut, hasFullAccess { SharedState.limitHitAt = Date() }
         if hasFullAccess { Usage.noteWord() } // for the app's rating request (App Group needs Full Access)
         reportPlan()
         let prev = context()
@@ -629,6 +637,8 @@ final class TouchWatcher: UIGestureRecognizer {
         buffer = c.consume >= buffer.count ? "" : String(buffer.dropFirst(c.consume))
         cands = []; candsFor = nil
         refresh()
+        if ranOut && gate.mayConvert { bar.showNotice(Gate.graceMessage) }
+        else if gate.trialEnds == nil, let n = gate.nudge { bar.showNotice(n) }
     }
 
     /// Converts everything typed (first guesses), e.g. before punctuation.

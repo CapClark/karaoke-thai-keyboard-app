@@ -148,16 +148,72 @@ struct Gate {
         return max(0, Self.dailyLimit - r.count)
     }
 
+    /// Words the person may still type after the allowance runs out mid-sentence, so the
+    /// limit never cuts a message in half. Ends at the first space or return with nothing
+    /// waiting in the bar (the end of a Thai sentence), at most once a day.
+    static let graceWords = 3
+
+    /// The allowance ran out during a sentence today and that sentence hasn't ended yet.
+    private var graceOpen: Bool {
+        guard let day = defaults.string(forKey: "gate.graceDay") else { return false }
+        return day == current().day && !defaults.bool(forKey: "gate.graceClosed")
+    }
+
     /// May the keyboard type one more Thai word?
-    var mayConvert: Bool { remainingToday.map { $0 > 0 } ?? true }
+    var mayConvert: Bool {
+        guard let left = remainingToday else { return true }
+        if left > 0 { return true }
+        return graceOpen && current().count < Self.dailyLimit + Self.graceWords
+    }
+
+    /// True while only the grace words are letting the person finish a sentence.
+    var inGrace: Bool { remainingToday == 0 && mayConvert }
 
     /// Counts a conversion of `letters` typed letters (only while a limit applies): one word
     /// for every `lettersPerWord` letters, so a sentence typed in one go is not one word.
-    func didConvert(letters: Int = 1) {
-        guard remainingToday != nil else { return }
+    /// Returns true when this word used up the day's allowance (grace starts now).
+    @discardableResult
+    func didConvert(letters: Int = 1) -> Bool {
+        guard remainingToday != nil else { return false }
         var r = current()
+        let before = r.count
         r.count += max(1, (letters + Self.lettersPerWord - 1) / Self.lettersPerWord)
+        if before >= Self.dailyLimit { r.count = min(r.count, Self.dailyLimit + Self.graceWords) } // grace never grows past its cap
         save(r)
+        guard before < Self.dailyLimit, r.count >= Self.dailyLimit else { return false }
+        defaults.set(r.day, forKey: "gate.graceDay")
+        defaults.set(false, forKey: "gate.graceClosed")
+        return true
+    }
+
+    /// A sentence ended (space or return with nothing waiting): any grace is over for today.
+    func endSentence() {
+        if graceOpen { defaults.set(true, forKey: "gate.graceClosed") }
+    }
+
+    /// A short, true line for the bar about the free plan, or nil when there's nothing worth
+    /// saying: the free week's last two days, then the last few words of the day.
+    var nudge: String? {
+        if !active || unlocked { return nil }
+        if let end = trialEnds {
+            let days = Int((end.timeIntervalSince(now(current())) / 86_400).rounded(.up))
+            if days == 1 { return "วันสุดท้ายที่พิมพ์ได้ไม่จำกัด · Last day of unlimited.\nปลดล็อกได้ในแอป · Unlock in the Karaoke Thai app." }
+            if days == 2 { return "พิมพ์ได้ไม่จำกัดอีก 2 วัน · 2 days of unlimited left.\nปลดล็อกได้ในแอป · Unlock in the Karaoke Thai app." }
+            return nil
+        }
+        if let left = remainingToday, left == 5 || left == 1 {
+            return "วันนี้เหลือคำฟรีอีก \(left) คำ · \(left) free word\(left == 1 ? "" : "s") left today.\nปลดล็อกได้ในแอป · Unlock in the Karaoke Thai app."
+        }
+        return nil
+    }
+
+    /// The free week's countdown is shown once a day, on the first keyboard open: true the
+    /// first time it's asked on a given day.
+    func takeDailyNudge() -> Bool {
+        let day = current().day
+        if defaults.string(forKey: "gate.nudgeDay") == day { return false }
+        defaults.set(day, forKey: "gate.nudgeDay")
+        return true
     }
 
     /// The app's test switch "act as not bought", copied while the keyboard can read the App
@@ -168,7 +224,9 @@ struct Gate {
     }
 
     /// Two short lines: the bar is about 330 points wide on the smallest iPhones.
-    static let limitMessage = "หมดโควตาวันนี้ · Free words used up today.\nUnlock in the app. Already did? Turn on Full Access."
+    static let limitMessage = "หมดโควตาวันนี้ · Free words used up today.\nUnlock in the app. Already unlocked? Open the app."
+    /// The allowance ran out mid-sentence: the sentence can still be finished.
+    static let graceMessage = "ครบ \(dailyLimit) คำแล้ว พิมพ์ต่อได้อีก \(graceWords) คำให้จบประโยค\nUp to \(graceWords) more words to finish this sentence."
 
     /// What the keyboard's own StoreKit check found. Only a refund turns the unlock off:
     /// when the keyboard simply can't see the purchase, a "no" would hide the app's "yes".

@@ -12,6 +12,7 @@ check(g.inTrial && g.remainingToday == nil, "first day: trial, no limit")
 t += 8 * 86_400
 check(!g.inTrial && g.remainingToday == Gate.dailyLimit, "after trial: \(Gate.dailyLimit) a day")
 for _ in 0..<Gate.dailyLimit { g.didConvert() }
+g.endSentence() // grace words end with the sentence
 check(!g.mayConvert && g.remainingToday == 0, "all used: blocked")
 t += 86_400
 check(g.mayConvert && g.remainingToday == Gate.dailyLimit, "next day: all again")
@@ -33,6 +34,7 @@ check(g2.inTrial, "new install: trial")
 t2 += 8 * 86_400
 check(g2.remainingToday == Gate.dailyLimit, "trial over")
 for _ in 0..<Gate.dailyLimit { g2.didConvert() }
+g2.endSentence() // grace words end with the sentence
 check(!g2.mayConvert, "all used")
 
 t2 -= 3 * 86_400
@@ -66,6 +68,7 @@ var d4 = fresh("gatetest4")
 var g4 = Gate(defaults: d4, now: { t2 }, active: true, shared: false, vault: LockedVault())
 check(!g4.inTrial && g4.remainingToday == Gate.dailyLimit, "Keychain unreachable: no trial, daily limit from the start")
 for _ in 0..<Gate.dailyLimit { g4.didConvert() }
+g4.endSentence() // grace words end with the sentence
 check(!g4.mayConvert, "Keychain unreachable: blocked after the limit")
 let v4 = MemoryVault()
 g4 = Gate(defaults: d4, now: { t2 }, active: true, shared: false, vault: v4)
@@ -82,6 +85,7 @@ check(g5.unlocked, "purchase not visible (no StoreKit answer): stays unlocked")
 g5.apply(owned: false, refunded: true)
 check(!g5.unlocked, "refunded: locked again")
 check(Gate.limitMessage.split(separator: "\n").allSatisfy { $0.count <= 52 }, "limit message: short lines")
+check(Gate.graceMessage.split(separator: "\n").allSatisfy { $0.count <= 52 }, "grace message: short lines")
 // Rating request (Shared/SharedState.swift: Usage, RatingAsk).
 let ud = fresh("usagetest")
 var tu = Date(timeIntervalSince1970: 1_800_000_000)
@@ -118,4 +122,40 @@ check(KeyboardReport.wordsLeft(now: n, in: rd) == 12, "report: same day, 12 left
 check(KeyboardReport.wordsLeft(now: n + 86_400, in: rd) == FreePlan.wordsPerDay, "report: next day, full allowance")
 KeyboardReport.write(trialEnds: n + 86_400, wordsLeft: nil, now: n, in: rd)
 check(KeyboardReport.wordsLeft(now: n, in: rd) == nil && KeyboardReport.trialEnds(in: rd) == n + 86_400, "report: free week, no daily count")
+
+// Grace words: the allowance running out mid-sentence lets that sentence finish, once a day.
+let gd = UserDefaults(suiteName: "gatetest.grace")!; gd.removePersistentDomain(forName: "gatetest.grace")
+var gt = Date(timeIntervalSince1970: 1_900_000_000)
+let gg = Gate(defaults: gd, now: { gt }, active: true, shared: false, vault: nil)
+check(gg.inTrial && gg.nudge == nil, "free week starts: no nudge yet")
+gt += 5.5 * 86_400
+check(gg.nudge?.contains("2 days") == true, "nudge: 2 days of unlimited left")
+check(gg.nudge!.split(separator: "\n").allSatisfy { $0.count <= 52 }, "nudge: short lines")
+check(gg.takeDailyNudge() && !gg.takeDailyNudge(), "countdown: once a day")
+gt += 1 * 86_400
+check(gg.nudge?.contains("Last day") == true, "nudge: last day")
+gt += 1 * 86_400
+check(!gg.inTrial && gg.nudge == nil, "after trial, full allowance: no nudge")
+for _ in 0..<(Gate.dailyLimit - 5) { gg.didConvert() }
+check(gg.nudge?.contains("5 free words") == true, "nudge: 5 words left")
+gg.didConvert()
+check(gg.nudge == nil, "nudge: not at 4 left (only at 5 and 1)")
+for _ in 0..<3 { gg.didConvert() }
+check(gg.nudge?.contains("1 free word left") == true, "nudge: 1 word left, singular")
+check(gg.didConvert() == true, "last word: allowance ran out")
+check(gg.remainingToday == 0 && gg.mayConvert && gg.inGrace, "grace: sentence may finish")
+check(gg.nudge == nil, "no nudge in grace")
+for _ in 0..<Gate.graceWords { gg.didConvert() }
+check(!gg.mayConvert, "grace: capped at \(Gate.graceWords) words")
+gt += 86_400
+check(gg.mayConvert && !gg.inGrace, "next day: allowance back")
+for _ in 0..<Gate.dailyLimit { gg.didConvert() }
+check(gg.inGrace, "grace again on a new day")
+gg.endSentence()
+check(!gg.mayConvert, "sentence ended: grace over")
+check(gg.didConvert() == false, "past the limit: no second grace")
+check(!gg.mayConvert, "still blocked after sentence end")
+gg.unlocked = true
+check(gg.nudge == nil && gg.mayConvert, "unlocked: no nudge, no limit")
+
 exit(failed ? 1 : 0)

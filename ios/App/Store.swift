@@ -123,6 +123,7 @@ final class Store: ObservableObject {
 /// and the unlock.
 struct UnlockSection: View {
     @ObservedObject var store: Store
+    @State private var reminderOn = TrialReminder.on
 
     var body: some View {
         Section {
@@ -138,6 +139,21 @@ struct UnlockSection: View {
                     }
                 } icon: { Image(systemName: status.icon).foregroundStyle(.secondary) }
                 .padding(.vertical, 2)
+                if status.isTrial {
+                    if reminderOn {
+                        Button {
+                            TrialReminder.disable(); reminderOn = false
+                        } label: {
+                            Label("Reminder on for the day before · Cancel", systemImage: "bell.slash")
+                        }
+                    } else {
+                        Button {
+                            Task { reminderOn = await TrialReminder.enable(unlocked: store.unlocked) }
+                        } label: {
+                            Label("Remind me the day before my free week ends", systemImage: "bell")
+                        }
+                    }
+                }
                 Button {
                     Task { await store.buy() }
                 } label: {
@@ -217,16 +233,24 @@ struct UnlockSheet: View {
                             .frame(width: 64, height: 64)
                             .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                             .accessibilityHidden(true)
-                        Text(store.limitReached && !store.unlocked ? "No free words left today" : "Type Thai without limits").font(.title.bold())
-                        Text(store.limitReached && !store.unlocked ? "ใช้ครบ \(FreePlan.wordsPerDay) คำของวันนี้แล้ว" : "พิมพ์ไทยได้ไม่จำกัด").font(.title3).foregroundStyle(.secondary)
+                        Text(store.limitReached && !store.unlocked ? "ใช้ครบ \(FreePlan.wordsPerDay) คำของวันนี้แล้ว" : "พิมพ์ไทยได้ไม่จำกัด").font(.title.bold())
+                        Text(store.limitReached && !store.unlocked ? "No free words left today" : "Type Thai without limits").font(.title3).foregroundStyle(.secondary)
                     }
                     if store.unlocked {
                         Label("Unlocked. Thank you!", systemImage: "checkmark.seal.fill")
                             .font(.headline).foregroundStyle(.green)
                     } else {
+                        if Usage.words() >= FreePlan.wordsPerDay {
+                            // The person's own count (the keyboard reports it with Full Access on).
+                            Label("คุณพิมพ์ไทยไปแล้ว \(Usage.words()) คำ · You've typed \(Usage.words()) Thai words so far",
+                                  systemImage: "text.bubble")
+                                .font(.headline)
+                        }
                         Text(store.limitReached
                              ? "\(FreePlan.wordsPerDay) more at midnight"
-                             : "Your free week is over. You still get \(FreePlan.wordsPerDay) free Thai words a day.")
+                             : PlanStatus.current().isTrial
+                                ? "After your free week: \(FreePlan.wordsPerDay) free Thai words a day."
+                                : "Your free week is over. You still get \(FreePlan.wordsPerDay) free Thai words a day.")
                         VStack(alignment: .leading, spacing: 12) {
                             if store.limitReached { point("infinity.circle", "Unlimited Thai words, every day") }
                             point("ipad.and.iphone", "On all your iPhones and iPads")

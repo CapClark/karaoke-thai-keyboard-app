@@ -1,6 +1,7 @@
 import StoreKit
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct ThaiPinyinApp: App {
@@ -136,12 +137,14 @@ struct SetupView: View {
         }
         .sheet(isPresented: $showUnlock) { UnlockSheet(store: store) }
         .onChange(of: store.checked) { _ in offerUnlockIfDue() }
+        .onChange(of: store.unlocked) { on in TrialReminder.update(unlocked: on) } // bought: no reminder
+
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 added = KeyboardSetup.added
                 fullAccessSeen = KeyboardSetup.fullAccessSeen
                 noteAppDay()
-                Task { await store.refresh(); offerUnlockIfDue(); askForRatingIfDue() }
+                Task { await store.refresh(); offerUnlockIfDue(); askForRatingIfDue(); TrialReminder.update(unlocked: store.unlocked) }
             }
         }
     }
@@ -479,6 +482,7 @@ struct PlanStatus {
     }
 
     var urgent: Bool { if case .words = kind { return true }; return false }
+    var isTrial: Bool { if case .trial = kind { return true }; return false }
 
     var title: String {
         switch kind {
@@ -542,5 +546,56 @@ extension View {
         if #available(iOS 17.0, *) {
             self.listSectionSpacing(.compact).contentMargins(.top, 12, for: .scrollContent)
         } else { self }
+    }
+}
+
+/// A reminder the day before the free week ends, only if the person asked for it (the
+/// "Remind me" row). Rescheduled on each app open from the keyboard's latest report, and
+/// removed once the unlock is bought.
+@MainActor
+enum TrialReminder {
+    static let id = "trial-ending"
+    static let onKey = "reminder.on"
+
+    /// The person turned the reminder on (and hasn't cancelled it).
+    static var on: Bool { UserDefaults.standard.bool(forKey: onKey) }
+
+    /// Asks iOS for permission (its own prompt), then schedules the reminder.
+    static func enable(unlocked: Bool) async -> Bool {
+        let ok = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        UserDefaults.standard.set(ok, forKey: onKey)
+        if ok { update(unlocked: unlocked) }
+        return ok
+    }
+
+    static func disable() {
+        UserDefaults.standard.set(false, forKey: onKey)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+    }
+
+    /// 10 am on the day before the free week ends, or 6 pm if 10 am has passed; nil when
+    /// both have (no reminder at night or after the fact).
+    static func fireDate(trialEnds end: Date, now: Date, calendar: Calendar = .current) -> Date? {
+        let day = end.addingTimeInterval(-86_400)
+        for hour in [10, 18] {
+            if let t = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day), t > now.addingTimeInterval(60), t < end {
+                return t
+            }
+        }
+        return nil
+    }
+
+    static func update(unlocked: Bool, now: Date = Date()) {
+        guard Store.enabled, on else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        guard !unlocked, let end = KeyboardReport.trialEnds() else { return }
+        guard let fire = fireDate(trialEnds: end, now: now) else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "สัปดาห์ฟรีจะหมดพรุ่งนี้ · Your free week ends tomorrow"
+        content.body = "หลังจากนั้นพิมพ์ไทยฟรีวันละ \(FreePlan.wordsPerDay) คำ\nAfter that: \(FreePlan.wordsPerDay) free Thai words a day."
+        content.sound = .default
+        center.add(UNNotificationRequest(identifier: id, content: content,
+                                         trigger: UNTimeIntervalNotificationTrigger(timeInterval: fire.timeIntervalSince(now), repeats: false)))
     }
 }
