@@ -192,3 +192,17 @@ Automatic release, all users at once. Change: the keyboard remembers Thai or Eng
 
 **What's New, Thai:**
 • แป้นพิมพ์จำได้ว่าคุณพิมพ์ภาษาไทยหรือภาษาอังกฤษไว้ล่าสุด
+
+## 1.1.7 (build 19), uploaded 2026-12-18
+
+Automatic release, all users at once. Change: clearer free plan (countdown, words left, finish-your-sentence grace, optional reminder).
+
+**What's New, all four English listings:**
+• If your free words run out mid-sentence, you can now finish the sentence
+• The keyboard shows when your free week is ending and when only a few free words are left today
+• Optional reminder the day before your free week ends
+
+**What's New, Thai:**
+• ถ้าคำฟรีหมดระหว่างประโยค พิมพ์ต่อให้จบประโยคได้
+• แป้นพิมพ์บอกเมื่อสัปดาห์ฟรีใกล้หมด และเมื่อคำฟรีของวันนี้เหลือน้อย
+• ตั้งเตือนล่วงหน้าหนึ่งวันก่อนสัปดาห์ฟรีหมดได้
