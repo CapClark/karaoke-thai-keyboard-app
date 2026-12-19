@@ -193,7 +193,7 @@ Automatic release, all users at once. Change: the keyboard remembers Thai or Eng
 **What's New, Thai:**
 • แป้นพิมพ์จำได้ว่าคุณพิมพ์ภาษาไทยหรือภาษาอังกฤษไว้ล่าสุด
 
-## 1.1.7 (build 19), uploaded 2026-12-18
+## 1.1.7 (build 19), uploaded and submitted 2026-12-18
 
 Automatic release, all users at once. Change: clearer free plan (countdown, words left, finish-your-sentence grace, optional reminder).
 
