@@ -193,7 +193,7 @@ Automatic release, all users at once. Change: the keyboard remembers Thai or Eng
 **What's New, Thai:**
 • แป้นพิมพ์จำได้ว่าคุณพิมพ์ภาษาไทยหรือภาษาอังกฤษไว้ล่าสุด
 
-## 1.1.8 (build 20), prepared 2026-12-21
+## 1.1.8 (build 20), uploaded 2026-12-21
 
 Automatic release, all users at once. Replaces 1.1.7 in review (1.1.8 includes it). Core customer: Thai and Lao speakers who find the Thai keyboard slow, so the unlock screen leads in Thai.
 
