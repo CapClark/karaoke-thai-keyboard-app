@@ -77,7 +77,7 @@ struct SetupView: View {
 
     /// Different spellings people use, all giving the same Thai.
     static let spellings: [(typed: String, thai: String, meaning: String)] = [
-        ("khao · kao · kow", "ข้าว", "rice"),
+        ("kinkhao · ginkao · kinkao", "กินข้าว", "eat (a meal)"),
         ("laew · leow · lew", "แล้ว", "already"),
         ("kin · gin", "กิน", "eat"),
         ("krap · krub · khrap", "ครับ", "polite ending"),
@@ -112,7 +112,7 @@ struct SetupView: View {
                 } else if !readyShown && Usage.words() == 0 {
                     readySection
                 }
-                if added && !wordsUsedUp { practiceSection } // nothing to practice with no words left: the plan card says why
+                if added && (!wordsUsedUp || focused) { practiceSection } // nothing to practice with no words left (the plan card says why), but never pulled away mid-typing
                 spellingsSection
                 tipsSection
                 if Store.enabled && !planUrgent { UnlockSection(store: store) }

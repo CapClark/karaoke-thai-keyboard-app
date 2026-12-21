@@ -109,6 +109,18 @@ final class KeyCap: UIView {
         } else {
             image.image = nil
         }
+        // VoiceOver: each cap is a key; a double-tap lands on it like a touch.
+        isAccessibilityElement = true
+        accessibilityTraits = .keyboardKey
+        switch key.kind {
+        case .shift: accessibilityLabel = "Shift"
+        case .delete: accessibilityLabel = "Delete"
+        case .globe: accessibilityLabel = "Next keyboard"
+        case .space: accessibilityLabel = "Space"
+        case .toggleMode: accessibilityLabel = text == "ไทย" ? "Type Thai" : "Type English"
+        case .ret: accessibilityLabel = text.isEmpty ? "Return" : text
+        default: accessibilityLabel = text.isEmpty ? symbol : text
+        }
     }
 
     private func restyle() {

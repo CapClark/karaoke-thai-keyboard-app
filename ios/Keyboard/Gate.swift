@@ -225,6 +225,18 @@ struct Gate {
 
     /// Two short lines: the bar is about 330 points wide on the smallest iPhones.
     static let limitMessage = "หมดโควตาวันนี้ · Free words used up today.\nUnlock in the app. Already unlocked? Open the app."
+    /// The same, with the price when the keyboard's own StoreKit lookup found it. That lookup
+    /// working means the keyboard also sees a purchase by itself, so "already unlocked?" goes.
+    var limitNotice: String {
+        guard let price, !price.isEmpty else { return Self.limitMessage }
+        return "หมดโควตาวันนี้ · Free words used up today.\nไม่จำกัดคำ \(price) จ่ายครั้งเดียว · ปลดล็อกในแอป"
+    }
+
+    /// The unlock's local price as the App Store shows it, remembered from the last lookup.
+    var price: String? {
+        get { defaults.string(forKey: "gate.price") }
+        nonmutating set { defaults.set(newValue, forKey: "gate.price") }
+    }
     /// The allowance ran out mid-sentence: the sentence can still be finished.
     static let graceMessage = "ครบ \(dailyLimit) คำแล้ว พิมพ์ต่อได้อีก \(graceWords) คำให้จบประโยค\nUp to \(graceWords) more words to finish this sentence."
 
@@ -256,6 +268,7 @@ struct Gate {
             refunded = t.revocationDate != nil
         }
         apply(owned: owned, refunded: refunded)
+        if !owned, let p = try? await Product.products(for: [Self.unlockProductID]).first { price = p.displayPrice }
     }
     #endif
 }

@@ -31,6 +31,7 @@ final class KeyboardViewController: UIInputViewController {
         view.addSubview(bar)
         view.addSubview(keys) // after the bar so top-row letter popups draw over it
         keys.clipsToBounds = false
+        bar.thaiMode = thai
         keys.thai = thai // the remembered language from the first frame, no flash of the other one
         bar.onPick = { [weak self] i in self?.pick(i) }
         bar.onKeepLetters = { [weak self] in self?.commitRaw() }
@@ -146,8 +147,8 @@ final class KeyboardViewController: UIInputViewController {
             if hasFullAccess { gate.testIgnorePurchase = SharedState.testIgnorePurchase } // App Group readable
             Task { await gate.refreshUnlocked() }
         }
+        reportPlan() // lets the app see Full Access is on before the first word
         #if DEBUG
-        reportPlan()
         if Gate.enabled { KeyLog.note("gate left=\(String(describing: gate.remainingToday)) trial=\(gate.inTrial) keychain=\(KeychainVault().read() != nil)") }
         #endif
         super.viewWillAppear(animated)
@@ -325,6 +326,7 @@ final class TouchWatcher: UIGestureRecognizer {
         fieldType = textDocumentProxy.keyboardType
         thai = Self.startsInThai(fieldType)
         keys.thai = thai
+        bar.thaiMode = thai
         keys.page = textDocumentProxy.keyboardType == .numbersAndPunctuation ? .numbers : .letters
         shiftOn = false; capsLock = false
         applyTheme()
@@ -371,6 +373,7 @@ final class TouchWatcher: UIGestureRecognizer {
             thai.toggle()
             Self.savedThai = thai
             keys.thai = thai
+            bar.thaiMode = thai
             keys.page = .letters
             shiftOn = false; capsLock = false
             autoShift()
@@ -604,7 +607,7 @@ final class TouchWatcher: UIGestureRecognizer {
     /// The free plan's daily words are used up: say so, and tell the app (it offers the unlock
     /// when next opened; the App Group is only writable with Full Access on).
     private func showLimit() {
-        bar.showNotice(Gate.limitMessage)
+        bar.showNotice(gate.limitNotice)
         if hasFullAccess { SharedState.limitHitAt = Date() }
     }
 

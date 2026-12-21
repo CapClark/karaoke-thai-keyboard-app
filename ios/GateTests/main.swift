@@ -85,6 +85,15 @@ check(g5.unlocked, "purchase not visible (no StoreKit answer): stays unlocked")
 g5.apply(owned: false, refunded: true)
 check(!g5.unlocked, "refunded: locked again")
 check(Gate.limitMessage.split(separator: "\n").allSatisfy { $0.count <= 52 }, "limit message: short lines")
+do {
+    let d = UserDefaults(suiteName: "price-test")!; d.removePersistentDomain(forName: "price-test")
+    let g = Gate(defaults: d, shared: false, vault: nil)
+    check(g.limitNotice == Gate.limitMessage, "limit notice: no price, plain message")
+    for p in ["฿99.00", "$2.99", "₭45,000", "US$2.99"] {
+        g.price = p
+        check(g.limitNotice.contains(p) && g.limitNotice.split(separator: "\n").allSatisfy { $0.count <= 52 }, "limit notice with \(p): price shown, short lines")
+    }
+}
 check(Gate.graceMessage.split(separator: "\n").allSatisfy { $0.count <= 52 }, "grace message: short lines")
 // Rating request (Shared/SharedState.swift: Usage, RatingAsk).
 let ud = fresh("usagetest")

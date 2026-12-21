@@ -53,7 +53,7 @@ final class CandidateBar: UIView, UIScrollViewDelegate {
         stack.alignment = .fill
         scroll.addSubview(stack)
         hint.font = .systemFont(ofSize: 14)
-        hint.text = "พิมพ์ตามเสียง · type Thai by sound"
+        hint.text = idleText
         addSubview(hint)
         paletteButton.setImage(UIImage(systemName: "paintpalette"), for: .normal)
         paletteButton.accessibilityLabel = "Keyboard colors"
@@ -85,11 +85,15 @@ final class CandidateBar: UIView, UIScrollViewDelegate {
     }
     private var noticeShown = false
 
+    /// Thai or plain English typing: the idle hint says which.
+    var thaiMode = true { didSet { if !noticeShown { hint.text = idleText }; chatButton.isHidden = !thaiMode } }
+    private var idleText: String { thaiMode ? "พิมพ์ตามเสียง · type Thai by sound" : "English · tap ไทย to type Thai" }
+
     /// `loading`: the guesses shown are for fewer letters; keep them until the new ones arrive.
     func show(input: String, candidates: [Candidate], loading: Bool) {
         if noticeShown && !input.isEmpty {
             noticeShown = false
-            hint.text = "พิมพ์ตามเสียง · type Thai by sound"
+            hint.text = idleText
             hint.numberOfLines = 1
             hint.font = .systemFont(ofSize: 14)
         }
@@ -147,7 +151,7 @@ final class CandidateBar: UIView, UIScrollViewDelegate {
         paletteButton.isHidden = !input.isEmpty
         paletteButton.tintColor = theme.muted
         // While typing, the switch stays only when chat spelling is on, so it's clear which spelling you get.
-        chatButton.isHidden = !input.isEmpty && !chatOn
+        chatButton.isHidden = !thaiMode || (!input.isEmpty && !chatOn) // no Thai spellings to change in English
         chatButton.setTitleColor(chatOn ? .white : theme.muted, for: .normal)
         chatButton.backgroundColor = chatOn ? Self.accent(dark: false) : .clear // the deeper pink keeps white text readable in dark mode too
         chatButton.layer.borderColor = (chatOn ? UIColor.clear : theme.muted.withAlphaComponent(0.6)).cgColor

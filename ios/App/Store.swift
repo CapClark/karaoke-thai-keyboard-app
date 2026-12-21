@@ -14,6 +14,8 @@ final class Store: ObservableObject {
     @Published private(set) var unlocked = false
     @Published private(set) var busy = false
     @Published var message: String?
+    /// The price lookup finished without a product: offer "Try again" instead of a spinner.
+    @Published private(set) var productMissing = false
     /// Why the unlock screen was last offered: the day's words ran out, or the free week ended.
     @Published private(set) var limitReached = false
     /// TestFlight, the sandbox or Xcode: never true for App Store downloads.
@@ -39,11 +41,13 @@ final class Store: ObservableObject {
     deinit { updates?.cancel() }
 
     func load() async {
+        productMissing = false // spinner while asking again
         do {
             product = try await Product.products(for: [Self.productID]).first
-        } catch {
-            message = "Couldn’t reach the App Store. Try again later."
-        }
+        } catch {}
+        productMissing = product == nil
+        if productMissing { message = "Couldn’t reach the App Store. Check your connection and try again." }
+        else if message?.hasPrefix("Couldn’t reach the App Store") == true { message = nil }
         await refresh()
     }
 
@@ -113,6 +117,8 @@ final class Store: ObservableObject {
             try await AppStore.sync()
             await refresh()
             if !unlocked { message = "No earlier purchase found for this Apple Account." }
+        } catch StoreKitError.userCancelled {
+            message = nil // backed out of the sign-in: nothing went wrong
         } catch {
             message = "Couldn’t restore. Try again later."
         }
@@ -124,6 +130,7 @@ final class Store: ObservableObject {
 struct UnlockSection: View {
     @ObservedObject var store: Store
     @State private var reminderOn = TrialReminder.on
+    @State private var notificationsOff = false
 
     var body: some View {
         Section {
@@ -146,29 +153,39 @@ struct UnlockSection: View {
                         } label: {
                             Label("Reminder on for the day before · Cancel", systemImage: "bell.slash")
                         }
+                    } else if notificationsOff {
+                        // iOS won't ask twice: a refused prompt can only be undone in Settings.
+                        Button { KeyboardSetup.openSettings() } label: {
+                            Label("Notifications are off for Karaoke Thai. Turn them on in Settings", systemImage: "bell.badge")
+                        }
                     } else {
                         Button {
-                            Task { reminderOn = await TrialReminder.enable(unlocked: store.unlocked) }
+                            Task {
+                                reminderOn = await TrialReminder.enable(unlocked: store.unlocked)
+                                notificationsOff = !reminderOn
+                            }
                         } label: {
                             Label("Remind me the day before my free week ends", systemImage: "bell")
                         }
                     }
                 }
                 Button {
-                    Task { await store.buy() }
+                    Task { if store.productMissing { await store.load() } else { await store.buy() } }
                 } label: {
                     HStack {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Unlock unlimited words").fontWeight(.semibold)
-                                Text("Pay once, no subscription").font(.footnote).foregroundColor(Color(.secondaryLabel))
+                                Text("ปลดล็อกให้พิมพ์ได้ไม่จำกัด").fontWeight(.semibold)
+                                Text("Unlock unlimited words · pay once").font(.footnote).foregroundColor(Color(.secondaryLabel))
                             }
                         } icon: { Image(systemName: "infinity.circle") }
                         Spacer()
-                        if let p = store.product { Text(p.displayPrice).bold() } else { ProgressView() }
+                        if let p = store.product { Text(p.displayPrice).bold() }
+                        else if store.productMissing { Text("Try again").bold() }
+                        else { ProgressView() }
                     }
                 }
-                .disabled(store.product == nil || store.busy)
+                .disabled((store.product == nil && !store.productMissing) || store.busy)
                 Button { Task { await store.restore() } } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -224,6 +241,7 @@ struct UnlockSheet: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
             GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
@@ -234,7 +252,7 @@ struct UnlockSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                             .accessibilityHidden(true)
                         Text(store.limitReached && !store.unlocked ? "ใช้ครบ \(FreePlan.wordsPerDay) คำของวันนี้แล้ว" : "พิมพ์ไทยได้ไม่จำกัด").font(.title.bold())
-                        Text(store.limitReached && !store.unlocked ? "No free words left today" : "Type Thai without limits").font(.title3).foregroundStyle(.secondary)
+                        Text(store.limitReached && !store.unlocked ? "No free words left today" : "Type Thai as fast as you chat").font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if store.unlocked {
                         Label("Unlocked. Thank you!", systemImage: "checkmark.seal.fill")
@@ -247,22 +265,16 @@ struct UnlockSheet: View {
                                 .font(.headline)
                         }
                         Text(store.limitReached
-                             ? "\(FreePlan.wordsPerDay) more at midnight"
+                             ? "ได้อีก \(FreePlan.wordsPerDay) คำหลังเที่ยงคืน · \(FreePlan.wordsPerDay) more at midnight"
                              : PlanStatus.current().isTrial
-                                ? "After your free week: \(FreePlan.wordsPerDay) free Thai words a day."
-                                : "Your free week is over. You still get \(FreePlan.wordsPerDay) free Thai words a day.")
+                                ? "หลังสัปดาห์ฟรี พิมพ์ไทยฟรีวันละ \(FreePlan.wordsPerDay) คำ\nAfter your free week: \(FreePlan.wordsPerDay) free Thai words a day."
+                                : "สัปดาห์ฟรีหมดแล้ว ยังพิมพ์ไทยฟรีได้วันละ \(FreePlan.wordsPerDay) คำ\nYour free week is over. You still get \(FreePlan.wordsPerDay) free Thai words a day.")
                         VStack(alignment: .leading, spacing: 12) {
-                            if store.limitReached { point("infinity.circle", "Unlimited Thai words, every day") }
-                            point("ipad.and.iphone", "On all your iPhones and iPads")
-                            point("tag", "Pay once, no subscription")
-                            point("lock.shield", "Nothing you type leaves your device", color: .green)
+                            point("infinity.circle", "พิมพ์ไทยได้ไม่จำกัดทุกวัน", "Unlimited Thai words, every day")
+                            point("tag", "จ่ายครั้งเดียว ไม่มีรายเดือน อัปเดตฟรี", "Pay once, no subscription. Future updates included")
+                            point("ipad.and.iphone", "ใช้ได้ทุก iPhone และ iPad ของคุณ", "On all your iPhones and iPads")
+                            point("lock.shield", "สิ่งที่พิมพ์ไม่ออกจากเครื่อง", "Nothing you type leaves your device", color: .green)
                         }
-                        VStack(alignment: .leading, spacing: 6) {
-                            DemoBubble(typed: "kinkhaoyang", thai: "กินข้าวยัง")
-                            Text("“Have you eaten yet?” The everyday Thai hello.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        .accessibilityHidden(true)
                     }
                     if let m = store.message {
                         Text(m).font(.footnote).foregroundStyle(.secondary)
@@ -274,8 +286,8 @@ struct UnlockSheet: View {
                 .frame(minHeight: geo.size.height, alignment: .bottom)
             }
             }
-            .safeAreaInset(edge: .bottom) {
-                actions.padding(.horizontal, 24).padding(.bottom, 8).background(Color(.systemBackground))
+            // Below the scroll area, not over it: tall text scrolls instead of hiding behind the buttons.
+            actions.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8).background(Color(.systemBackground))
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -292,15 +304,17 @@ struct UnlockSheet: View {
                     .buttonStyle(.borderedProminent).controlSize(.large)
             } else {
                 Button {
-                    Task { await store.buy() }
+                    Task { if store.productMissing { await store.load() } else { await store.buy() } }
                 } label: {
                     Group {
-                        if let p = store.product { Text("Unlock for \(p.displayPrice)").fontWeight(.semibold) } else { ProgressView() }
+                        if let p = store.product { Text("ปลดล็อก · Unlock for \(p.displayPrice)").fontWeight(.semibold) }
+                        else if store.productMissing { Text("ลองอีกครั้ง · Try again").fontWeight(.semibold) }
+                        else { ProgressView() }
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(store.product == nil || store.busy)
+                .disabled((store.product == nil && !store.productMissing) || store.busy)
                 HStack {
                     Button("Restore purchase") { Task { await store.restore() } }.disabled(store.busy)
                     Spacer()
@@ -314,8 +328,14 @@ struct UnlockSheet: View {
         }
     }
 
-    private func point(_ icon: String, _ text: String, color: Color? = nil) -> some View {
-        Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: {
+    private func point(_ icon: String, _ thai: String, _ english: String, color: Color? = nil) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(thai)
+                Text(english).font(.footnote).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
             Image(systemName: icon).resizable().scaledToFit().frame(width: 22, height: 22) // same box for every icon
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint)).frame(width: 28)
