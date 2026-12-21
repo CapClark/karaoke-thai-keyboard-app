@@ -193,20 +193,18 @@ Automatic release, all users at once. Change: the keyboard remembers Thai or Eng
 **What's New, Thai:**
 • แป้นพิมพ์จำได้ว่าคุณพิมพ์ภาษาไทยหรือภาษาอังกฤษไว้ล่าสุด
 
-## 1.1.8 (build 20), uploaded 2026-12-21
+## 1.1.8 (build 20), uploaded and submitted 2026-12-21
 
-Automatic release, all users at once. Replaces 1.1.7 in review (1.1.8 includes it). Core customer: Thai and Lao speakers who find the Thai keyboard slow, so the unlock screen leads in Thai.
+Automatic release, all users at once. 1.1.7 went live before 1.1.8 was submitted. Core customer: Thai and Lao speakers who find the Thai keyboard slow, so the unlock screen leads in Thai.
 
 **What's New, all four English listings:**
 • The unlock screen now reads in Thai first, with English underneath
 • When today's free words run out, the keyboard shows the unlock price
-• Includes 1.1.7: finish your sentence when free words run out, a countdown at the end of your free week, an optional reminder
 • Fixes: Restore purchase, the reminder button, English mode in the suggestion bar, VoiceOver names for keys
 
 **What's New, Thai:**
 • หน้าปลดล็อกเป็นภาษาไทยก่อน มีภาษาอังกฤษกำกับ
 • เมื่อคำฟรีของวันนี้หมด แป้นพิมพ์บอกราคาปลดล็อก
-• รวมของ 1.1.7: ถ้าคำฟรีหมดกลางประโยค พิมพ์ต่อให้จบประโยคได้ บอกเมื่อสัปดาห์ฟรีใกล้หมด และตั้งเตือนล่วงหน้าได้
 • แก้ไขการกู้คืนการซื้อ ปุ่มเตือน โหมดภาษาอังกฤษในแถบคำ และชื่อปุ่มสำหรับ VoiceOver
 
 ## 1.1.7 (build 19), uploaded and submitted 2026-12-18
