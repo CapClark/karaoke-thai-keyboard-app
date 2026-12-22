@@ -220,3 +220,7 @@ Automatic release, all users at once. Change: clearer free plan (countdown, word
 • ถ้าคำฟรีหมดระหว่างประโยค พิมพ์ต่อให้จบประโยคได้
 • แป้นพิมพ์บอกเมื่อสัปดาห์ฟรีใกล้หมด และเมื่อคำฟรีของวันนี้เหลือน้อย
 • ตั้งเตือนล่วงหน้าหนึ่งวันก่อนสัปดาห์ฟรีหมดได้
+
+## Next version: new screenshots
+
+Upload ios/appstore/shots/frames (th for Thai, en for the four English listings, 6.9" and 6.3") on the next version after 1.1.8. Owner approved 2026-12-21. iPad set unchanged.
