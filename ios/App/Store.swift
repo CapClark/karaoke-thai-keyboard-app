@@ -234,6 +234,17 @@ struct RedeemCodeButton: View {
     }
 }
 
+extension View {
+    /// iPad shows sheets as a fixed-size form box shorter than the unlock screen, which cut off
+    /// its last lines behind the buttons. There the sheet grows to fit (taller text still
+    /// scrolls). iPhone sheets ignore both and are unchanged.
+    @ViewBuilder func unlockSheetSizing() -> some View {
+        if #available(iOS 18.0, *) {
+            frame(idealHeight: 760).presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        } else { self }
+    }
+}
+
 /// Offered when the free week is over or the day's free words ran out.
 struct UnlockSheet: View {
     @ObservedObject var store: Store

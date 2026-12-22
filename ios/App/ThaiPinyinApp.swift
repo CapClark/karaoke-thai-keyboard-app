@@ -135,7 +135,7 @@ struct SetupView: View {
             }
             }
         }
-        .sheet(isPresented: $showUnlock) { UnlockSheet(store: store) }
+        .sheet(isPresented: $showUnlock) { UnlockSheet(store: store).unlockSheetSizing() }
         .onChange(of: store.checked) { _ in offerUnlockIfDue() }
         .onChange(of: store.unlocked) { on in TrialReminder.update(unlocked: on) } // bought: no reminder
 
