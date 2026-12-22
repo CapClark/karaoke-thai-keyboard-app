@@ -19,7 +19,8 @@ final class DemoUITests: XCTestCase {
         (728, "zxcvbnm", [81, 121, 161, 201, 240, 280, 320]),
     ]
     private static let space = CGPoint(x: 203, y: 779)
-    private static let delete = CGPoint(x: 371, y: 728)
+    private static let defaultDelete = CGPoint(x: 371, y: 728)
+    private var delete = DemoUITests.defaultDelete // DEMO_DELETE="x,y" on other devices
 
     private var screen: XCUICoordinate!
 
@@ -59,14 +60,15 @@ final class DemoUITests: XCTestCase {
             }
         }
         if let s = env["DEMO_SPACE"] { space = point(s) }
+        if let s = env["DEMO_DELETE"] { delete = point(s) }
         if let g = env["DEMO_GLOBE"] { tap(point(g), "globe"); pause(1.5) }
         if ProcessInfo.processInfo.environment["DEMO_CLEAR"] == "1" { // empty the message box first
-            for _ in 0..<40 { tap(Self.delete, "delete") }
+            for _ in 0..<40 { tap(delete, "delete") }
             return
         }
         // DEMO_CLEAR_FIRST=1: empty the box, then type, in one run (Messages brings back a
         // deleted draft when it's opened again, so a separate DEMO_CLEAR run doesn't stick).
-        if env["DEMO_CLEAR_FIRST"] == "1" { for _ in 0..<45 { tap(Self.delete, "delete") }; pause(2) }
+        if env["DEMO_CLEAR_FIRST"] == "1" { for _ in 0..<45 { tap(delete, "delete") }; pause(2) }
         pause(1)
         for (n, phrase) in phrases.enumerated() {
             // A space between phrases (DEMO_NO_GAP=1 leaves it out: a second space right after

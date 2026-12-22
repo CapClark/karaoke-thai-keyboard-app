@@ -2,6 +2,10 @@
 # Raw App Store screenshots from the Practice screen, free week on, light mode, clean status bar.
 #   tools/store_shots.sh SIM_UDID OUTDIR [TEST_RUNNER_DEMO_ROWS=... TEST_RUNNER_DEMO_SPACE=... for iPad]
 # iPhone 17 Pro: DRAG1=190 DRAG2=60. iPad Pro 13": DRAG1=0 DRAG2=0 plus the iPad key rows (see DemoUITests).
+# iPad Pro 13" (M5), Karaoke Thai added in Settings > General > Keyboard > Keyboards, then picked from the globe key:
+#   TEST_RUNNER_DEMO_ROWS="1057|qwertyuiop|54,156,258,361,464,566,669,772,874,977;1140|asdfghjkl|105,207,310,413,515,618,720,823,926;1225|zxcvbnm|207,310,413,515,618,720,823"
+#   TEST_RUNNER_DEMO_SPACE="581,1308" TEST_RUNNER_DEMO_DELETE="954,1225"
+# tools/store_frames.py (the 2026-12 style) uses Messages captures: DEMO_APP=com.apple.MobileSMS DEMO_LEAVE_LAST=1 DEMO_CLEAR_FIRST=1.
 # Copy raw_1/raw_2 to ios/appstore/shots (iPad: raw_2 as ipad_13_1.png), then run tools/caption_shots.py.
 
 set -u
