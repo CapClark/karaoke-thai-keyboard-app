@@ -23,6 +23,11 @@ the original texts.
 - **[Wongnai Corpus](https://github.com/wongnai/wongnai-corpus)** (LGPL-3.0): word counts
   from restaurant reviews.
 
+- **[VOLUBILIS](https://belisan-volubilis.blogspot.com/) Multilingual Thai Dictionary & Database** by Belisan
+  ([CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/)): the app's Thai-English dictionary. Adapted
+  by `tools/build_dictionary.py`: re-ranked, cleaned and shortened, with chat words added from
+  `tools/dictionary_hand.tsv`. The result, `ios/App/dictionary.sqlite`, is CC-BY-SA-4.0 as well.
+
 Hand-written spellings, chat words, phrases and names (`web/extra.js`,
 `tools/names_hand.txt`) are part of this project.
 

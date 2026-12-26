@@ -112,6 +112,7 @@ struct SetupView: View {
                 } else if !readyShown && Usage.words() == 0 {
                     readySection
                 }
+                dictionarySection
                 if added && (!wordsUsedUp || focused) { practiceSection } // nothing to practice with no words left (the plan card says why), but never pulled away mid-typing
                 spellingsSection
                 tipsSection
@@ -322,6 +323,16 @@ struct SetupView: View {
             // Only when it helps: nothing typed yet, or English letters went in instead of Thai.
             if text.isEmpty || !text.unicodeScalars.contains(where: { (0x0E00...0x0E7F).contains($0.value) }) {
                 Text("No Thai guesses? Hold \(Image(systemName: "globe")) and pick Karaoke Thai")
+            }
+        }
+    }
+
+    private var dictionarySection: some View {
+        Section {
+            NavigationLink {
+                DictionaryView()
+            } label: {
+                captioned("พจนานุกรมไทย–อังกฤษ", "Thai–English dictionary, works offline", icon: "character.book.closed")
             }
         }
     }

@@ -9,8 +9,8 @@ settings:
     DEVELOPMENT_TEAM: V4YMT449CL
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1.9"
-    CURRENT_PROJECT_VERSION: "22"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "23"
     TARGETED_DEVICE_FAMILY: "1,2"
 targets:
   ThaiPinyin:
@@ -20,6 +20,7 @@ targets:
       - path: App
         excludes: ["*.storekit"] # local StoreKit testing only (Xcode scheme option), not shipped
       - path: Shared
+      - path: Keyboard/ThaiEngine.swift # the dictionary's search by sound
     entitlements:
       path: App/ThaiPinyin.entitlements
       properties:
