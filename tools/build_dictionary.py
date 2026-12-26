@@ -37,6 +37,9 @@ LEVEL = {"A0": 0, "A1": 1, "A2": 2}
 STOP = set("a an the to of in on at or and be is are for with by from as".split())
 
 
+TYPOS = dict(line.split() for line in (HERE / "dictionary_typos.txt").read_text().splitlines() if line and line[0] != "#")
+
+
 def rows():
     z = zipfile.ZipFile(SRC)
     strings = []
@@ -90,6 +93,7 @@ def items_of(e):
             cur += ch
     out.append(cur)
     seen, keep = set(), []
+    out = [re.sub(r"[a-z]+", lambda m: TYPOS.get(m[0], m[0]), x) for x in out]
     for x in out:
         x = re.sub(r"\s+", " ", x).strip(" ,")
         x = re.sub(r"\s+([!?,])", r"\1", x)

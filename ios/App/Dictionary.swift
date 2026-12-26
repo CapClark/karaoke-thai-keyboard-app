@@ -155,7 +155,8 @@ actor ThaiDictionary {
             sql += " JOIN eng e\(i + 1) ON e\(i + 1).id=e0.id AND e\(i + 1).tok=?"
             args.append(.text(t))
         }
-        if last.count >= 3 {
+        // One or two letters alone match too much; after another word ("thank y") they narrow it.
+        if last.count >= 3 || toks.count > 1 {
             sql += " WHERE e0.tok>=? AND e0.tok<?"
             args += [.text(last), .text(last + "\u{10FFFF}")]
         } else {

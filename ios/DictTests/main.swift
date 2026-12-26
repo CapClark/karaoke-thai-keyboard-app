@@ -37,6 +37,10 @@ for (q, want) in [("dog", "หมา"), ("hungry", "หิว"), ("eat", "กิ
 }
 // Half-typed English, and which group leads.
 let hung = await timed("hungr"); check(hung.english.first?.thai == "หิว", "prefix hungr: \(names(hung.english))")
+for q in ["thank y", "thank yo", "ice c", "go ho"] {
+    let want = q.hasPrefix("thank") ? "ขอบคุณ" : q == "ice c" ? "ไอศกรีม" : "กลับบ้าน"
+    let r = await timed(q); check(r.english.prefix(8).contains { $0.thai == want }, "half-typed \(q): \(names(r.english))")
+}
 let h = await timed("hungry"); check(h.englishFirst, "hungry leads with English")
 let kin = await timed("kin"); check(!kin.englishFirst, "kin leads with sound")
 // By Thai letters: the word itself first, then longer ones.
