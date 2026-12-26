@@ -227,7 +227,7 @@ Upload ios/appstore/shots/frames (th for Thai, en for the four English listings,
 
 Done: 1.1.9 (build 22) submitted 2026-12-26 with the new screenshots and What's New above.
 
-## 1.2 (build 23), draft: not uploaded yet
+## 1.2 (build 23), uploaded to TestFlight 2026-12-26, not submitted
 
 Change: offline Thai-English dictionary in the app, free with no limit. Submit after 1.1.9 is approved, with the owner's OK.
 
