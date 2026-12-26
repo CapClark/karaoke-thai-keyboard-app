@@ -224,3 +224,5 @@ Automatic release, all users at once. Change: clearer free plan (countdown, word
 ## Next version: new screenshots
 
 Upload ios/appstore/shots/frames (th for Thai, en for the four English listings, 6.9" and 6.3") on the next version after 1.1.8. Owner approved 2026-12-21. iPad 13" set (ipad_13_N.png) redone 2026-12-22, goes up too. Build 22 (uploaded 2026-12-22) adds an iPad fix: the unlock sheet sizes to its content (it was a fixed form box that cut off the last lines).
+
+Done: 1.1.9 (build 22) submitted 2026-12-26 with the new screenshots and What's New above.
