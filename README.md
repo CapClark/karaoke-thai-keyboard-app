@@ -46,6 +46,8 @@ This checks the keyboard's engine against the web engine, then builds it. To put
 - **Physical keyboards:** it works with the on-screen keyboard only. iOS doesn't pass physical-keyboard typing to third-party keyboards.
 - **Installing with a free Apple ID:** the app stops opening after 7 days; reinstall from Xcode. A paid developer account lasts a year.
 
+**Dictionary (in the app):** an offline Thai-English dictionary, searched by sound (`hiu`), in Thai (หิว) or by meaning (`hungry`). Built by `tools/build_dictionary.py`; search checks are in `ios/DictTests`.
+
 How it differs from the Mac version:
 - **Engine:** a Swift port, `ios/Keyboard/ThaiEngine.swift`, instead of running `web/engine.js`. iOS stops keyboards that use more than about 50–70 MB. JavaScriptCore needed about 100 MB for the word list, and runs slower inside a keyboard.
 - **Matches the web engine:** `ios/build.sh` checks the Swift engine against the web engine on about 4,400 inputs (`tools/ios_parity.js`, `ios/ParityTests`). The build stops if any guess or its order differs.

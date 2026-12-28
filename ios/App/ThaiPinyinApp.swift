@@ -112,6 +112,7 @@ struct SetupView: View {
                 } else if !readyShown && Usage.words() == 0 {
                     readySection
                 }
+                dictionarySection
                 if added && (!wordsUsedUp || focused) { practiceSection } // nothing to practice with no words left (the plan card says why), but never pulled away mid-typing
                 spellingsSection
                 tipsSection
@@ -177,20 +178,22 @@ struct SetupView: View {
         Section {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Add the keyboard").font(.headline)
-                    Text("About 30 seconds. Open Settings, then:").font(.subheadline).foregroundStyle(.secondary)
+                    Text("เพิ่มคีย์บอร์ด · Add the keyboard").font(.headline)
+                    Text("ใช้เวลาประมาณ 30 วินาที เปิดการตั้งค่า แล้วทำตามนี้").font(.subheadline)
+                    Text("About 30 seconds. Open Settings, then:").font(.footnote).foregroundStyle(.secondary)
                 }
-                step(1, "Tap **Keyboards**.")
-                step(2, "Turn on **Karaoke Thai**.")
-                step(3, "For your free week, turn on **Allow\u{00A0}Full\u{00A0}Access**, then tap **Allow**.", note: "Nothing you type leaves your device")
-                step(4, "Come back here to practice.")
+                step(1, "แตะ **แป้นพิมพ์**", "Tap **Keyboards**.")
+                step(2, "เปิด **Karaoke Thai**", "Turn on **Karaoke Thai**.")
+                step(3, "เปิด **อนุญาตการเข้าถึงทั้งหมด** แล้วแตะ **อนุญาต** เพื่อเริ่มสัปดาห์ฟรี",
+                     "For your free week, turn on **Allow\u{00A0}Full\u{00A0}Access**, then tap **Allow**.", private: true)
+                step(4, "กลับมาที่แอปนี้เพื่อลองพิมพ์", "Come back here to practice.")
                 settingsButton
                 Divider()
                 fullAccessNote(link: true)
             }
             .padding(.vertical, 6)
         } header: {
-            Text("Start here")
+            Text("เริ่มที่นี่ · Start here")
         }
     }
 
@@ -199,22 +202,25 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.green).frame(width: 24)
-                    Text("Keyboard added").foregroundStyle(.secondary)
+                    Text("เพิ่มคีย์บอร์ดแล้ว · Keyboard added").foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Turn on Full Access").font(.headline)
-                    Text("Open Settings, then:").font(.subheadline).foregroundStyle(.secondary)
+                    Text("เปิดการเข้าถึงทั้งหมด").font(.headline)
+                    Text("Turn on Full Access").font(.subheadline).foregroundStyle(.secondary)
+                    Text("เปิดการตั้งค่า แล้วทำตามนี้").font(.subheadline).padding(.top, 6)
+                    Text("Open Settings, then:").font(.footnote).foregroundStyle(.secondary)
                 }
-                step(1, "Tap **Keyboards**.")
-                step(2, "Turn on **Allow\u{00A0}Full\u{00A0}Access**, then tap **Allow**.", note: "Nothing you type leaves your device")
-                step(3, "Come back and practice below.")
+                step(1, "แตะ **แป้นพิมพ์**", "Tap **Keyboards**.")
+                step(2, "เปิด **อนุญาตการเข้าถึงทั้งหมด** แล้วแตะ **อนุญาต**",
+                     "Turn on **Allow\u{00A0}Full\u{00A0}Access**, then tap **Allow**.", private: true)
+                step(3, "กลับมาลองพิมพ์ด้านล่าง", "Come back and practice below.")
                 settingsButton
                 Divider()
                 fullAccessNote(link: true)
             }
             .padding(.vertical, 6)
         } header: {
-            Text("Start your free week")
+            Text("เริ่มสัปดาห์ฟรี · Start your free week")
         }
     }
 
@@ -226,12 +232,13 @@ struct SetupView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("You’re all set").font(.headline)
+                    Text("พร้อมใช้แล้ว\nYou’re all set").font(.headline)
+                    Text("ใช้ได้ในทุกแอป ลองพิมพ์ด้านล่าง แล้วไปใช้ใน LINE หรือแอปข้อความได้เลย").font(.subheadline)
                     Text("Karaoke Thai works in every app. Try it below, then in LINE or Messages.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                Button("Got it") { UserDefaults.standard.set(true, forKey: "app.readyShown"); readyShown = true }
+                Button("OK") { UserDefaults.standard.set(true, forKey: "app.readyShown"); readyShown = true }
                     .buttonStyle(.borderless).font(.subheadline.bold())
             }
             .padding(.vertical, 4)
@@ -240,13 +247,15 @@ struct SetupView: View {
 
     private var settingsButton: some View {
         Button { KeyboardSetup.openSettings() } label: {
-            Text("Open Settings").fontWeight(.semibold).frame(maxWidth: .infinity) // centered: no hidden icon
+            Text("เปิดการตั้งค่า · Open Settings").fontWeight(.semibold).frame(maxWidth: .infinity) // centered: no hidden icon
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
     }
 
     /// What Full Access is for, in one sentence used everywhere.
+    static let fullAccessWhyThai = "ใช้เพื่อจำสัปดาห์ฟรีของคุณ รู้ว่าคุณซื้อแล้ว และสั่นเมื่อแตะแป้นเท่านั้น"
+    static let withoutFullAccessShortThai = "ถ้าไม่เปิดก็ยังพิมพ์ไทยได้ฟรีวันละ \(FreePlan.wordsPerDay) คำ"
     static let fullAccessWhy = "Full Access lets the keyboard remember your free week, know you’ve paid, and vibrate on key taps. That’s all."
 
     /// Apple's warning, answered where people see it.
@@ -254,12 +263,16 @@ struct SetupView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "lock.shield.fill").font(.title2).foregroundStyle(.green)
             VStack(alignment: .leading, spacing: 8) {
-                Text("About Full Access").font(.subheadline.bold()).padding(.bottom, -4)
+                Text("การเข้าถึงทั้งหมดคืออะไร\nAbout Full Access").font(.subheadline.bold()).padding(.bottom, -4)
+                Text("iOS จะเตือนว่าแป้นพิมพ์ที่ได้การเข้าถึงทั้งหมดอาจส่งสิ่งที่คุณพิมพ์ออกไปได้ แต่คีย์บอร์ด Karaoke Thai ไม่ต่ออินเทอร์เน็ตและไม่เก็บข้อมูลของคุณ")
+                    .font(.footnote)
+                Text(Self.fullAccessWhyThai + " " + Self.withoutFullAccessShortThai)
+                    .font(.footnote)
                 Text("iOS warns that a keyboard with Full Access could send what you type. Karaoke Thai’s keyboard never goes online and collects no data.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text(Self.fullAccessWhy + " It’s optional: " + Self.withoutFullAccessShort)
                     .font(.footnote).foregroundStyle(.secondary)
-                if link { Link("Privacy policy", destination: Brand.privacyURL).font(.footnote) }
+                if link { Link("นโยบายความเป็นส่วนตัว · Privacy policy", destination: Brand.privacyURL).font(.footnote) }
             }
         }
         .padding(.vertical, 4)
@@ -321,7 +334,17 @@ struct SetupView: View {
         } footer: {
             // Only when it helps: nothing typed yet, or English letters went in instead of Thai.
             if text.isEmpty || !text.unicodeScalars.contains(where: { (0x0E00...0x0E7F).contains($0.value) }) {
-                Text("No Thai guesses? Hold \(Image(systemName: "globe")) and pick Karaoke Thai")
+                Text("ไม่เห็นคำไทย? แตะ \(Image(systemName: "globe")) ค้างไว้ แล้วเลือก Karaoke Thai\nNo Thai guesses? Hold \(Image(systemName: "globe")) and pick Karaoke Thai")
+            }
+        }
+    }
+
+    private var dictionarySection: some View {
+        Section {
+            NavigationLink {
+                DictionaryView()
+            } label: {
+                captioned("พจนานุกรมไทย–อังกฤษ", "Thai–English dictionary, works offline", icon: "character.book.closed")
             }
         }
     }
@@ -420,7 +443,9 @@ struct SetupView: View {
 
     // MARK: pieces
 
-    private func step(_ n: Int, _ s: LocalizedStringKey, note: String? = nil) -> some View {
+    /// One setup step, Thai first. The bold names are the exact labels iOS shows in each language.
+    /// `private`: adds the line saying that what is typed stays on the device.
+    private func step(_ n: Int, _ thai: LocalizedStringKey, _ english: LocalizedStringKey, private note: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("\(n)")
                 .font(.subheadline.bold())
@@ -428,11 +453,12 @@ struct SetupView: View {
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(Color.accentColor))
             VStack(alignment: .leading, spacing: 3) {
-                Text(s)
-                if let note {
-                    HStack(spacing: 5) {
+                Text(thai)
+                Text(english).font(.footnote).foregroundStyle(.secondary)
+                if note {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Image(systemName: "lock.shield.fill")
-                        Text(note)
+                        Text("สิ่งที่พิมพ์ไม่ออกจากเครื่อง\nNothing you type leaves your device")
                     }
                     .font(.footnote).foregroundStyle(.green)
                 }

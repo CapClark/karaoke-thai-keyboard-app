@@ -225,4 +225,28 @@ Automatic release, all users at once. Change: clearer free plan (countdown, word
 
 Upload ios/appstore/shots/frames (th for Thai, en for the four English listings, 6.9" and 6.3") on the next version after 1.1.8. Owner approved 2026-12-21. iPad 13" set (ipad_13_N.png) redone 2026-12-22, goes up too. Build 22 (uploaded 2026-12-22) adds an iPad fix: the unlock sheet sizes to its content (it was a fixed form box that cut off the last lines).
 
-Done: 1.1.9 (build 22) submitted 2026-12-26 with the new screenshots and What's New above.
+Partly done: 1.1.9 (build 22, submitted 2026-12-26) and 1.2 went live with the new set for Thai (iPhone and iPad) and for iPad in English (Australia), which U.K. and Canada reuse.
+
+Finished in 1.2.1: English (U.S.) iPhone (6.3") and iPad (13") sets replaced from shots/frames/en. Larger iPhones, and Australia, U.K. and Canada on iPhone, reuse the U.S. set. All five listings checked in App Store Connect before submitting.
+
+## 1.2 (build 23), uploaded to TestFlight 2026-12-26, submitted 2026-12-27
+
+Change: offline Thai-English dictionary in the app, free with no limit. Submit after 1.1.9 is approved, with the owner's OK.
+
+**What's New, all four English listings:**
+• New: a Thai-English dictionary in the app. Search by sound (hiu), in Thai (หิว) or in English (hungry)
+• Works offline. Save words, copy them and hear them read aloud
+
+**What's New, Thai:**
+• ใหม่: พจนานุกรมไทย–อังกฤษในแอป ค้นได้ทั้งแบบคาราโอเกะ (hiu) ภาษาไทย (หิว) และภาษาอังกฤษ (hungry)
+• ใช้ได้โดยไม่ต้องต่อเน็ต บันทึกคำ คัดลอก และฟังเสียงอ่านได้
+
+## 1.2.1 (build 24), uploaded and submitted 2026-12-28
+
+Automatic release, all users at once. Changes: setup steps in Thai first with English below; new screenshots for English (U.S.), which the other English listings reuse on iPhone.
+
+**What's New, all four English listings:**
+• The setup steps are now in Thai first, with English below
+
+**What's New, Thai:**
+• ขั้นตอนการตั้งค่าเป็นภาษาไทยแล้ว มีภาษาอังกฤษกำกับ
