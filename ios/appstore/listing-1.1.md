@@ -240,3 +240,13 @@ Change: offline Thai-English dictionary in the app, free with no limit. Submit a
 **What's New, Thai:**
 • ใหม่: พจนานุกรมไทย–อังกฤษในแอป ค้นได้ทั้งแบบคาราโอเกะ (hiu) ภาษาไทย (หิว) และภาษาอังกฤษ (hungry)
 • ใช้ได้โดยไม่ต้องต่อเน็ต บันทึกคำ คัดลอก และฟังเสียงอ่านได้
+
+## 1.2.1 (build 24)
+
+Automatic release, all users at once. Changes: setup steps in Thai first with English below; new screenshots for English (U.S.), which the other English listings reuse on iPhone.
+
+**What's New, all four English listings:**
+• The setup steps are now in Thai first, with English below
+
+**What's New, Thai:**
+• ขั้นตอนการตั้งค่าเป็นภาษาไทยแล้ว มีภาษาอังกฤษกำกับ
