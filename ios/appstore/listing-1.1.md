@@ -227,7 +227,7 @@ Upload ios/appstore/shots/frames (th for Thai, en for the four English listings,
 
 Partly done: 1.1.9 (build 22, submitted 2026-12-26) and 1.2 went live with the new set for Thai (iPhone and iPad) and for iPad in English (Australia), which U.K. and Canada reuse.
 
-Still to do on the next version: English (U.S.) has the old dark shots, 2 on iPhone and 1 on iPad. Australia, U.K. and Canada reuse the U.S. iPhone shots. Replace the English (U.S.) iPhone and iPad sets from shots/frames/en, then check every listing before submitting.
+Finished in 1.2.1: English (U.S.) iPhone (6.3") and iPad (13") sets replaced from shots/frames/en. Larger iPhones, and Australia, U.K. and Canada on iPhone, reuse the U.S. set. All five listings checked in App Store Connect before submitting.
 
 ## 1.2 (build 23), uploaded to TestFlight 2026-12-26, submitted 2026-12-27
 
@@ -241,7 +241,7 @@ Change: offline Thai-English dictionary in the app, free with no limit. Submit a
 • ใหม่: พจนานุกรมไทย–อังกฤษในแอป ค้นได้ทั้งแบบคาราโอเกะ (hiu) ภาษาไทย (หิว) และภาษาอังกฤษ (hungry)
 • ใช้ได้โดยไม่ต้องต่อเน็ต บันทึกคำ คัดลอก และฟังเสียงอ่านได้
 
-## 1.2.1 (build 24)
+## 1.2.1 (build 24), uploaded and submitted 2026-12-28
 
 Automatic release, all users at once. Changes: setup steps in Thai first with English below; new screenshots for English (U.S.), which the other English listings reuse on iPhone.
 
